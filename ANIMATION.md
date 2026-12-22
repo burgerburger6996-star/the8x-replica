@@ -1,98 +1,89 @@
-# the8x.com replica, animation inventory
+# the8x.com replica, animation inventory, WebGL rebuild 2026-12-23
 
-Every trigger, timing and technique. Scroll scrubbed items are driven by
-section progress (0 to 1 across the pinned wrap) with a 0.16s transform
-transition for inertial lag, and all reverse on scroll up. This is the user
-flagged signature: the colour theme follows the scroll, both directions.
+Rebuilt from the frame by frame gap audit
+(`~/workspace/8x-overnight/audits/the8x-gap-audit.md`, 28 systems).
+All signature effects are hand-written WebGL fragment shaders in
+`src/shaders.js` with the helper in `src/gl.js`. No original source,
+shaders or assets were viewed or copied.
 
-## Load
-No preloader. Hero content fades and rises 34px over 1.4s ease-out. Colour
-field, nav, tabs and pill are present in the first frame.
+## Scroll architecture
+Displayed scroll progress chases target with a frame-rate independent
+lerp (time constant 180ms, about 0.09 per frame at 60fps), pinned
+sticky stages, scrubbed and reversible everywhere. No reveal on enter.
 
-## Hero idle and tabs
-- Auto cycle Social blue, Business purple, Sales teal every 7s. Clicking a
-  tab overrides and restarts the cycle timer.
-- Background layers and glow crossfade 1s ease-out (analysis range 0.8 to
-  1.2s). Headline and nav stay white.
-- Lockup, descriptor and black pill label swap with a 0.55s fade and rise.
-- Portrait lags: previous figure dissolves over 1.25s (blur to 18px, rise,
-  fade) while the new figure resolves after a 0.35s delay over 1.25s (blur
-  14px to sharp). Particle dots ring every figure edge, halftone dots fill
-  the coat.
-- Active tab shows a white dot with glow. Pill hover lifts 2px and the
-  rainbow sheen on its lower edge brightens.
+## Hero
+- Cycle 4.2s Social, Business, Sales. Tab click jumps and resets timer.
+- Staged order: background colour and copy rolodex roll first (0.62s
+  clipped vertical roll), portrait dissolve starts 0.5s later.
+- Portrait dissolve is a WebGL noise-threshold particle erosion over
+  1.2s: fbm threshold, edge-weighted so silhouette edges eat first,
+  spark particles in the dissolve band, halftone dot screen in
+  midtones, duotone ramp per vertical, both faces visible mid-way.
+- Glow field, vignette and slow fbm drift in the same shader.
+  Portrait rect x 46 to 82 percent of viewport (audit x920 to 1500
+  at 1920), feather masked into the field.
+- Selector pills bottom right with active dot and pill background.
 
-## Scroll colour theme, hero to manifesto
-Hero pinned in a 250vh wrap. From progress 0.25 to 1 a huge black dome
-(175vw by 145vh ellipse) rises from below the fold to cover the screen,
-proportional to scroll. Hero copy parallaxes up 140px, fades and blurs
-under it. Manifesto black #050505 continues seamlessly. Scrolling up
-reverses the dome and restores the colour hero, verified in screenshots
-05 and 19.
+## Domes
+WebGL SDF ellipse, radius 2200 scaled, apex scrubbed: apex y =
+vh - 740 x scrollVh, covering at 1.25vh, matching measured apex
+positions 815, 630, 435, 235 at 0.25vh steps approximately.
+Fresnel rim glow band 75px tracking hero state colour, dashed stitch
+line along the arc. Cream exit dome mirrors it with a 180px orange
+rim. Hero copy fades and parallaxes under the dome. Reversible.
 
-## Manifesto (560vh pinned, black)
-- 0.00 to 0.24: word by word reveal, grey to white with opacity, two
-  verified statements. Dotted purple globe scales 0.7 to 1.15 and rotates
-  40 degrees across the same range.
-- 0.16 to 0.34: purple ellipse draws around Distribution, stroke dash
-  scrubbed, slight minus 3 degree tilt.
-- 0.36 to 0.68: job rolodex. Nine titles, Marketers, Recruiters, Sellers,
-  Editors, Analysts, Jobs, Writers, Designers, Engineers. Stack translates
-  92px per step, active title white and bracketed, neighbours grey, gradient
-  mask top and bottom.
-- 0.62 to 0.95: neon ring in the headline expands from a 240px circle to a
-  62vw by 35vh capsule, border colour cycles cyan #22D3EE to purple
-  #A855F7 with matching glow. Three figures tinted blue, purple, teal fade
-  in staggered inside. Bracket highlight steps word to word across THE,
-  HUMAN, COMPANY.
-- Header hides mid manifesto (progress 0.06 to 0.94) and returns after.
+## Manifesto, 760vh pinned
+- Five exact statements, 86px, word by word scrub grey 45 percent to
+  white, previous statement dims to 50 percent and shifts up.
+- Inline dot globe 125px in statement one: WebGL rotating dot-matrix
+  sphere, fbm continents, fresnel rim, scales in.
+- Teal hand-drawn ellipse stroke-dash scrub around Distribution.
+- Rolodex professions left (86px lines, 96px pitch, gradient mask)
+  against fixed right phrase, scrubbed.
+- Neon ring 410px with text wrapping both sides, expanding to a
+  1200x410 capsule with three tinted portraits, gradient rim.
+- Bracket frame walks supplies, orchestrates, those humans.
+- Header hides through the manifesto.
 
-## Manifesto to implications (230vh pinned)
-Cream dome rises scroll scrubbed over black from progress 0 to 0.55. A
-blurred orange rim (#F97316 to #FB923C) rides the dome edge, widest and
-brightest mid transition (sine curve), gone when cream fills the screen.
-Copy fades and rises in from 0.42, torn edge teal portrait from 0.5.
-Header text flips white to black once cream dominates (progress over 0.55).
-Fully reversible.
+## Implications
+Cream dome with orange rim, heading 72px second line grey, copy,
+black pill with rainbow glow shadow, torn-edge portrait.
 
-## Team (430vh pinned, cream)
-- Heading first, fades as slides begin.
-- 0.12 to 0.44: Theo Bui teal slide scales from 0.55 to full screen,
-  border radius 48px to 0, huge solid name drifts left, outlined role
-  drifts right behind the figure, then shrinks and fades.
-- 0.44 to 0.80: Jaka Bavdek purple slide, same motion.
-- 0.78 to 0.97: both settle into two cards on cream, Jaka purple backdrop,
-  Theo teal, names and roles under the art, cards link out. Card hover
-  scales art 1.025 and bulges the top corners over 0.3s.
+## Team, 540vh pinned
+Per person: card 550x700 enters, expands to fullscreen 40px inset
+with minus 0.3 degree rotate, 260px outlined name and role marquee
+scrolls behind the subject, name inverts via blend difference,
+shrinks with WebGL barrel and velocity jelly warp (edges bow,
+scroll-velocity shear). Theo reveals through an organic blob mask
+in the same shader. Settles to two 460x575 cards, names 62px.
+Card hover re-triggers jelly warp and barrel in the shader.
+Jaka teal, Theo blue per the 2026-12-23 audit.
 
-## Three verticals
-- Hover a cream column: coloured blob preview rises from the column bottom
-  over 0.45s with a slight overshoot curve. Leaving drops it back.
-- Dwell 0.8s on a column, or click it: liquid morph to full screen over 1s,
-  circular clip expanding from the column base (16, 50 or 84 percent x,
-  88 percent y). Social blue, Business purple, Sales teal.
-- Expanded heading letters flip in one by one, rotateX with 45ms stagger,
-  top right. Duotone figure right, circular inset detail, white copy,
-  Visit pill, Back control.
-- Back reverse morphs the clip to the column over 1s and unmounts.
-- Hover under a stationary cursor while scrolling into the section also
-  triggers the dwell expansion, so colour appears to follow the scroll.
+## Verticals
+WebGL SDF metaballs: main ellipse plus two satellite lobes, gooey
+merge, springs between columns (0.07 lerp per frame), image barrel
+warped inside the mask, halftone grade. Dwell 1.8s or click expands
+to fullscreen over 1s, scroll locks, heading flips via mix-blend
+difference, Back to all contracts through the blob. Expanded state
+has a refraction lens, diameter about 155px at right, radial offset
+magnification with rim highlight, portrait in a right rect over the
+solid field. Stationary cursor after Back does not re-expand.
 
-## Company and footer
-Torn paper edge wipes into cream, scrubbed over the first quarter of the
-company section. Purple halftone forest band, tree silhouettes sway on a 5s
-alternate loop. Giant serif 8x. Footer bird silhouettes drift across on
-46 to 96s linear loops at varied heights and sizes. Grain overlay shimmers
-on a 1.2s stepped loop over colour fields.
+## Menu, company, footer
+Menu panel 500x563 centred, radius 24, violet top glow, 60px links
+with rolodex roll hover, 28px small links, thumbnail strip 128x90
+staggered entrance. Company statement 86px centred, torn edge.
+Footer canvas: halftone mountain layers colour cycling violet to
+blue about every 3.5s, pine silhouette, flock of 9 birds with
+wing-flap cycle drifting across, giant serif 8x cropped at bottom.
+Global animated film grain is a WebGL fragment overlay at 12fps.
 
-## Menu
-Menu button opens a black rounded card, about 70 percent width, dropping
-and scaling from top centre over a dimmed blurred page in 0.42s. Thumbnail
-strip hue shifts on a 7s alternate loop. Big word links roll up 4px and
-grey to white on hover. Close button or clicking the dim reverses. Anchors
-smooth scroll with hash.
-
-## Reduced motion
-prefers-reduced-motion disables grain, birds, forest sway, thumbnail hue
-and smooth scrolling. Scroll scrubbed transforms remain, as they are
-user driven.
+## Verification
+`node verify.mjs` frame sequence in screenshots/rebuild/: hero,
+dissolve at 250, 750, 1450ms, menu, dome at 0.25 to 1.25vh,
+manifesto statements, rolodex, ring, capsule, cream dome, team
+stages, cards, hover warp, metaball hover and spring, expanded
+lens, Back mid and after, footer, 1440 and 390 widths.
+Headless SwiftShader renders far below real GPU speed, so lerped
+scrub states lag in screenshots and timed checks can race the 4.2s
+hero cycle and 1.8s dwell. Judge motion smoothness on a real GPU.

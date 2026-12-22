@@ -1,104 +1,70 @@
-# the8x.com replica, honest differences
+# the8x.com replica, honest differences, WebGL rebuild 2026-12-23
 
-Not identical. Read this before judging side by side.
+Not identical, and not claimed done. Counted against the 28 animation
+systems in the gap audit.
 
-## Replaced assets, every one named
-No original photography, logos or asset files were used. All people are
-three generated photographic duotone portraits in public/generated/,
-verified against their filenames before wiring:
-- social.webp: woman creator holding a phone with a ring light, blue.
-- business.webp: speaker with bold glasses gesturing, purple.
-- sales.webp: headset rep laughing and pointing with a pen, teal.
-Placements, each with its own crop so reuse does not read as one frame:
-- Hero verticals: matching portrait per theme, edges melted into the
-  colour field with gradient masks and a particle dot overlay, dissolve
-  swap kept on theme change.
-- Manifesto ring and capsule: crops of all three, blue purple teal.
-- Implications torn portrait: sales.webp in the torn clip card.
-- Team slides and cards: Jaka Bavdek reuses business.webp and Theo Bui
-  reuses sales.webp, tighter crops and a slight tint shift on the cards.
-  These are generated replacements, not likenesses of either person.
-- Vertical blob previews, expanded panels and circular insets: matching
-  portrait per column, inset is a tight face crop.
-- Menu thumbnails: the three portraits on their colour fields.
-- Serif 8x logo, giant footer 8x, forest band and birds: recreated type
-  and CSS or SVG shapes.
+## Animation count: 28 systems
+Present with real technique: 24. Present but materially approximate: 4.
+Missing outright: 0.
 
-## Copy gaps
-The page text fetch returned only hero, implications and team copy, listed
-in SPEC.md. The full manifesto wording was not legible in the analysis and
-not present in the fetch, so the manifesto stages use only verified phrases
-plus the single analysed word Distribution and the analysed job titles.
-Business descriptor "A B2B creator marketplace." and Sales descriptor "A
-remote sales floor." come from 8x's own careers about page, not verified on
-the8x.com. Company statement "We find, vet and pay the people behind
-marketing and sales." is a reconstruction of the analysed paraphrase.
-Footer tagline reuses the verified hero side text. Expanded vertical panels
-carry label, descriptor, Visit and Back only, original expanded copy was
-not legible.
+Present: lerped scrub architecture, type geometry, hero cycle 4.2s
+staged, portrait noise dissolve shader, glow field, dome scrub,
+dome rim shader, word scrub, dot globe shader, ellipse draw,
+rolodex, ring text wrap, capsule, bracket walk, implications,
+team expand marquee shrink warp, torn edges, metaball hover,
+dwell expand heading flip, lens refraction, halftone grade,
+company statement, footer birds and colour cycle, footer geometry,
+menu panel, menu hover roll, nav chrome, grain post texture.
 
-## Behaviour and visual gaps
-- Portrait dissolve is blur, fade and a particle dot overlay, not a true
-  per pixel particle and halftone dither shader. Portraits are generated
-  photographic replacements, so faces, clothes and props differ from the
-  original photography, and team portraits are not likenesses.
-- Expanded heading colour flip is in: black base heading over the cream
-  columns with an identical white heading clipped to the exact blob shape,
-  so letters flip black to white where the panel passes under them, with
-  no mix-blend-mode and no green artifact. The clip edge is a hard mask,
-  the original blend look may feather slightly.
-- Liquid vertical morph is an animated organic blob clip path, wobbling
-  radius travelling from the column base to screen centre over about 1s,
-  reverse on Back. Hover blob preview is a morphing border-radius blob.
-  Both are approximations of the original liquid shader path.
-- Team card hover bulge is a border radius and scale approximation, not a
-  warp. Team slide order and colours follow the analysis, exact original
-  sequencing unverified.
-- Fonts are visual matches. Anton and Inter (400, 600, 700, 800) are
-  self hosted in public/fonts with preloads, no Google Fonts request, so
-  type does not fall back offline or on slow load. The serif logo keeps
-  the Playfair Display, Georgia, serif fallback stack and renders Georgia
-  where Playfair is not installed. Exact original faces, cycle interval
-  (7s used, analysis range 6 to 8s), dwell time (0.8s used) and hex
-  values are estimates sampled by eye.
-- Scroll is native with smooth anchors and a 0.16s transform lag for
-  inertial feel, not a true virtual smooth scroll library. Pinned section
-  lengths are our measurements of feel, not theirs.
-- Mobile layout is our adaptation, original mobile was not inspected.
-  Columns stack as rows, portrait sits behind copy. Verified at 390px for
-  overflow and legibility only, not seen on a real phone.
-- Keyboard focus states, portrait randomisation and nav reappear timing on
-  scroll up mid page are unverified against the original.
+Approximate, named plainly:
+1. Team warp is barrel plus velocity shear plus jelly wobble in one
+   shader, not a measured replica of their plane distortion. Name
+   blend difference turns pinkish over teal where the original
+   inverts cleaner. Portrait crops are generated replacements, not
+   likenesses, faces can sit behind the huge name.
+2. Capsule portraits are DOM photos with feather masks, not the
+   particle-dissolve shader. Ring portrait is the social photo.
+3. Metaball field is three inverse-square lobes, close in feel, not
+   their exact SDF. Hover blob can cover column labels, original
+   travelling ellipse geometry is estimated.
+4. Manifesto statement staging overlaps previous and current lines;
+   exact original line choreography and pin lengths are estimates.
+   Professions list mixes audited roles with earlier job titles.
 
-## Verified locally
-Second fix round 2026-12-22: colour fields retinted to each portrait's
-own sampled background (Social deep blue #012787 to #01329E, Business
-#310A63 to #760D72, Sales #015761 to #004952) and the photo feather mask
-widened to multi stop gradients, so no vertical band edge reads in hero
-or expanded panel. Collapsed verticals heading "Three verticals. One
-network." added top right at 64px Anton, fades out as the morph starts
-so it never collides with the expanded heading, whose black to white
-flip still splits mid morph. Anton and Inter self hosted, document.fonts
-checks pass offline, zero console errors. Build passes, screenshots
-screenshots/fix2-*.png at 1920x959 (hero Social, collapsed verticals,
-heading mid morph, expanded Business) and 390x844 verticals, horizontal
-overflow 0px at both widths.
-Fix round 2026-12-22: photographic portraits wired everywhere the SVG
-figure was, heading flip and organic blob morph in, collapsed verticals
-cream columns and labels only with no imagery until hover, and Back no
-longer leaks a blob or re-expands under a stationary cursor. Build
-passes. Headless Chromium 1920x959 and 390x844, screenshots
-screenshots/fix-*.png: hero Social Business Sales by tab click, capsule,
-team cards, verticals collapsed, blob hover, heading mid-morph with
-letters split black and white, expanded Business, after Back, mobile
-hero. Horizontal overflow 0px at both widths. Only console error is the
-sandbox font network failure.
-Earlier round: build passes. Headless Chromium at 1920x959 and 390x844, 22 screenshots in
-screenshots/. Clicked by automation: Business and Sales tabs, Menu open and
-Close, vertical column hover blob, dwell expansion to full screen, Back
-reverse morph and unmount. Scroll scrubbed and screenshotted both
-directions: black dome mid rise and hero restored on scroll back up,
-manifesto words and ellipse, rolodex, ring capsule, orange rim cream dome,
-implications, both team slides, team cards, verticals collapsed and
-expanded, footer, mobile hero, verticals and footer. Horizontal overflow
-0px at both widths. Console errors only the sandbox font network failure.
+## Replaced assets
+Three generated photographic duotone portraits in public/generated:
+social.webp creator with ring light blue, business.webp speaker
+purple, sales.webp headset rep teal. Used in hero dissolve, capsule,
+team slides and cards (Jaka reuses business, Theo reuses sales,
+retinted teal and blue per audit, not likenesses), verticals
+metaball and expanded panels, menu thumbnails, torn portrait.
+Serif logo, giant footer 8x, birds, mountains, pines recreated.
+
+## Copy
+Exact manifesto statements from the 2026-12-23 audit. Hero,
+implications and team copy from earlier fetch. Business and Sales
+descriptors from 8x careers about page, not verified on the8x.com.
+Company statement is a reconstruction. Expanded panels carry label,
+descriptor, Visit and Back only.
+
+## Other gaps
+Fonts are visual matches, Anton and Inter self hosted, serif falls
+back to Georgia. Hex values sampled by eye, background fields
+darkened after screenshot check. Mobile is our adaptation, original
+mobile not inspected, verified 390px overflow zero only. Keyboard
+focus and reduced motion are partial. Headless SwiftShader
+verification runs far below real GPU speed: screenshots lag lerped
+states, two timed checks raced the hero cycle and dwell in the
+first verify run, targeted re-verify passed expand, Back and zero
+overflow at 1920, 1440 and 390. Real hardware smoothness unjudged.
+
+## Verified locally 2026-12-23
+Build passes, dist JS 254kB. Frame sequence screenshots in
+screenshots/rebuild/ 01 to 45: dissolve mid-frame shows both
+portraits with particle erosion and halftone, dome rim and stitch
+visible, menu panel measured 500x563, expanded lens and portrait
+rect correct after fix, Back unmounts with no stationary re-expand,
+overflow 0 at 1920, 1440 and 390. Bugs caught by screenshot check
+and fixed: texture cache shared across GL contexts (black portrait),
+upside-down metaball image, anamorphic expanded portrait, capsule
+person slicing, bracket including the word and, dim globe.

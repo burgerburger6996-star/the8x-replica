@@ -4,11 +4,10 @@ Brief: 1 to 1 replica of https://the8x.com/ for the user's component study
 system, overnight 2026-12-22. Built from the cloud browser analysis in
 `~/workspace/8x-overnight/the8x-analysis.md` (viewport 1920x959) plus exact
 visible copy from a text fetch of the page. No source, shaders or asset files
-of the original were viewed or copied. Missing portraits are procedural
-duotone SVG figures, named in DIFFERENCES.md.
+of the original were viewed or copied. Portraits are generated photographic replacements, named in DIFFERENCES.md.
 
 ## Stack and run
-Vite + React, single page, no extra dependencies.
+Vite + React, single page, no extra dependencies. WebGL rebuild 2026-12-23: hand-written shaders in src/shaders.js, helper src/gl.js, frame verification verify.mjs, screenshots/rebuild/.
 `npm install`, `npm run dev` (127.0.0.1:5183), `npm run build`,
 `npm run preview` (127.0.0.1:4183). `vercel.json` carries the Vite build and
 dist output for the separate deployment step.
