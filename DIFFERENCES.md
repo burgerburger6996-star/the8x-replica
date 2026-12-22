@@ -68,3 +68,20 @@ overflow 0 at 1920, 1440 and 390. Bugs caught by screenshot check
 and fixed: texture cache shared across GL contexts (black portrait),
 upside-down metaball image, anamorphic expanded portrait, capsule
 person slicing, bracket including the word and, dim globe.
+
+## Full-scroll frame audit 2026-12-23
+Screenshots every 0.5vh at 1920x959 in screenshots/audit-scroll/
+(contact-sheet.png, log.json). First pass 39 frames / 19.96vh found
+dead viewports at hero-to-manifesto, manifesto exit, team entry,
+between team slides, and cards; manifesto multi-line statement
+overlap; rolodex/stage overlap; expanded panel blank upper area;
+metaball blob leaking over team. Fixes: sections overlap by
+100vh/55vh with transparent handoff backgrounds, statement offsets
+by rendered line count, snapped rolodex, earlier bracket headline,
+overlapping team timings, cover-crop team portraits, white fitted
+team names, torn slide top edge, blob gated to verticals visibility,
+expanded portrait fills right two-thirds with earlier UI fade,
+selector pill contrast. Page now about 16.8vh. Remaining: capsule
+and settled cards hold static for about 1vh of scroll (bracket
+steps still move), SwiftShader jump-scroll frames lag the lerp so
+some audit frames look washed where continuous scroll is settled.
