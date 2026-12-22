@@ -45,13 +45,14 @@ function Dome({ apex, fill, rim, rimWidth, alpha = 1 }) {
 
 function Globe({ p }) {
   const ref = useGLCanvas(GLOBE_FRAG, t => ({ uRot: t * 0.25 + p * 2.2, uColor: hex('#8B5CF6') }))
-  return <canvas ref={ref} className="globe-gl" aria-hidden="true" style={{ transform: `scale(${lerp(.55, 1, phase(p, 0, .5))})`, opacity: phase(p, 0, .25) }} />
+  return <canvas ref={ref} className="globe-gl" aria-hidden="true" style={{ transform: `scale(${lerp(.8, 1, phase(p, 0, .5))})`, opacity: .35 + .65 * phase(p, 0, .25) }} />
 }
 
-function TeamPlane({ v, warp, vel, blob, hover, crop = [0.17, 0.03] }) {
+function TeamPlane({ v, warp, vel, blob, hover, crop = [0.17, 0.03], aspect = 0.8 }) {
   const ref = useGLCanvas(TEAM_FRAG, t => ({
     uWarp: warp, uVel: vel, uBlob: blob, uHover: hover,
     uDark: hex(v.dark), uMid: hex(v.mid), uLight: hex(v.light), uCrop: crop,
+    uCropW: aspect >= 0.667 ? 1 : aspect / 0.667, uCropH: aspect >= 0.667 ? 0.667 / aspect : 1,
   }), [`/generated/${v.id}.webp`])
   return <canvas ref={ref} className="team-gl" aria-hidden="true" />
 }
@@ -161,7 +162,7 @@ export default function App() {
       const vh = innerHeight, out = {}
       document.querySelectorAll('[data-prog]').forEach(el => {
         const r = el.getBoundingClientRect()
-        out[el.dataset.prog] = clamp(-r.top / Math.max(1, r.height - vh))
+        out[el.dataset.prog] = clamp(-r.top / Math.max(1, r.height - vh), -0.25, 1)
         out[el.dataset.prog + 'Top'] = r.top
         out[el.dataset.prog + 'Bot'] = r.bottom
       })
@@ -253,7 +254,7 @@ export default function App() {
       const sec = document.querySelector('.verticals')
       if (!sec) return
       const r = sec.getBoundingClientRect()
-      if (p.x >= r.left && p.x < r.right && p.y >= r.top && p.y < r.bottom) {
+      if (p.x >= r.left && p.x < r.right && p.y >= r.top && p.y < r.bottom && r.top < innerHeight * 0.18 && r.bottom > innerHeight * 0.82) {
         enterRef.current(Math.min(2, Math.floor((p.x - r.left) / r.width * 3)))
       } else if (hoverRef.current !== null) leaveRef.current()
     }
@@ -302,7 +303,10 @@ export default function App() {
     const dt = Math.min(64, now - (b.t || now)); b.t = now
     const k = 1 - Math.exp(-dt / 210) // spring between columns, settled ~0.8s
     b.x += (b.tx - b.x) * k; b.y += (b.ty - b.y) * k
-    const showTarget = (hoverRef.current !== null || expandedRef.current) ? 1 : 0
+    const sec = document.querySelector('.verticals')
+    const sr = sec ? sec.getBoundingClientRect() : { top: 1e9, bottom: -1e9 }
+    const secVisible = sr.top < innerHeight * 0.18 && sr.bottom > innerHeight * 0.82
+    const showTarget = ((hoverRef.current !== null && secVisible) || expandedRef.current) ? 1 : 0
     showRef.current += (showTarget - showRef.current) * (1 - Math.exp(-dt / 160))
     const x = VERTICALS[vertActive]
     const s = Math.min(innerWidth / 1920, 1) * 0.8 // canvas renders at 0.8 scale
@@ -316,8 +320,20 @@ export default function App() {
   }, PHOTO_SRC)
 
   const stmtIdx = Math.min(4, Math.floor(phase(manP, 0, 0.30) * 5))
+  const STMT_LINES = [1, 1, 2, 3, 2] // rendered line counts at 86px / 1250px
+  const stmtOffset = (si) => {
+    if (si === stmtIdx) return 0
+    const dir = si < stmtIdx ? -1 : 1
+    let d = 0
+    for (let i = Math.min(si, stmtIdx); i < Math.max(si, stmtIdx); i++)
+      d += (STMT_LINES[i] + STMT_LINES[i + 1]) / 2 * 97 + 34
+    return dir * d
+  }
   const rolodexP = phase(manP, 0.32, 0.48)
-  const activeProf = Math.min(PROFESSIONS.length - 1, Math.floor(rolodexP * PROFESSIONS.length))
+  const roloPos = rolodexP * (PROFESSIONS.length - 1)
+  const roloSnap = Math.min(PROFESSIONS.length - 1,
+    Math.floor(roloPos) + phase(roloPos % 1, 0.42, 0.58))
+  const activeProf = Math.round(roloSnap)
   const ringP = phase(manP, 0.50, 0.62)
   const capsuleP = ease(phase(manP, 0.64, 0.82))
   const bracketWords = ['supplies', 'orchestrates', 'those humans']
@@ -326,15 +342,15 @@ export default function App() {
   const teamPerson = (a, b, c, d) => ({
     enter: ease(phase(teamP, a, b)), expand: ease(phase(teamP, b, c)), shrink: ease(phase(teamP, c, d)),
   })
-  const jaka = teamPerson(0.05, 0.15, 0.30, 0.42)
-  const theo = teamPerson(0.42, 0.52, 0.66, 0.78)
-  const cardsP = ease(phase(teamP, 0.80, 0.96))
+  const jaka = teamPerson(-0.18, -0.02, 0.20, 0.33)
+  const theo = teamPerson(0.27, 0.37, 0.53, 0.62)
+  const cardsP = ease(phase(teamP, 0.55, 0.72))
   const slideStyle = (s) => {
     const w = lerp(550, innerWidth - 80, s.expand) * lerp(1, 0.42, s.shrink)
     const h = lerp(700, vh - 80, s.expand) * lerp(1, 0.42, s.shrink)
     return {
       width: w, height: h,
-      opacity: s.enter * (1 - phase(s.shrink, 0.45, 0.95)),
+      opacity: Math.min(1, s.enter * 1.6) * (1 - phase(s.shrink, 0.55, 0.98)),
       transform: `translate(-50%,-50%) rotate(${lerp(0, -0.3, s.expand) + s.shrink * 1.2}deg) translateY(${lerp(120, 0, s.enter)}px)`,
       borderRadius: lerp(28, 24, s.expand),
     }
@@ -411,13 +427,13 @@ export default function App() {
       {/* MANIFESTO 760vh pinned scrub */}
       <section id="manifesto" className="manifesto-wrap" data-prog="manifesto">
         <div className="sticky manifesto">
-          <div className="stmt-stage" style={{ opacity: 1 - phase(manP, 0.29, 0.35) }}>
+          <div className="stmt-stage" style={{ opacity: 1 - phase(manP, 0.285, 0.315) }}>
             {STATEMENTS.map((text, si) => {
               const local = phase(manP, si * 0.06, si * 0.06 + 0.055)
               const dim = si < stmtIdx ? 0.5 : 1
               const words = text.split(' ')
               return (
-                <p key={text} className="statement" style={{ opacity: (si === stmtIdx || si === stmtIdx - 1 ? 1 : 0) * dim, transform: `translateY(${(si - stmtIdx) * 110}px)` }}>
+                <p key={text} className="statement" style={{ opacity: (si === stmtIdx || si === stmtIdx - 1 ? 1 : 0) * dim, transform: `translateY(${stmtOffset(si)}px)` }}>
                   {words.map((w, wi) => {
                     const t = phase(local, wi / words.length, (wi + 1.4) / words.length)
                     const isDist = w === 'Distribution'
@@ -440,17 +456,17 @@ export default function App() {
             })}
           </div>
 
-          <div className="rolodex" style={{ opacity: phase(manP, 0.32, 0.37) * (1 - phase(manP, 0.47, 0.52)) }}>
+          <div className="rolodex" style={{ opacity: phase(manP, 0.315, 0.35) * (1 - phase(manP, 0.47, 0.505)) }}>
             <div className="rolodex-window">
-              <div className="rolodex-stack" style={{ transform: `translateY(${-rolodexP * (PROFESSIONS.length - 1) * 96}px)` }}>
+              <div className="rolodex-stack" style={{ transform: `translateY(${-roloSnap * 96}px)` }}>
                 {PROFESSIONS.map((j, i) => <p key={j} className={i === activeProf ? 'job active' : 'job'}>{j}</p>)}
               </div>
             </div>
             <p className="rolodex-fixed">will change but<br />never disappear</p>
           </div>
 
-          <div className="ring-stage" style={{ opacity: phase(manP, 0.50, 0.56) * (1 - phase(manP, 0.96, 1)) }}>
-            <h2 className="bracket-headline" style={{ opacity: phase(manP, 0.64, 0.70) }}>
+          <div className="ring-stage" style={{ opacity: phase(manP, 0.495, 0.54) }}>
+            <h2 className="bracket-headline" style={{ opacity: phase(manP, 0.50, 0.58) }}>
               8x <span className={bracketStep === 0 ? 'bracketed' : ''}>supplies</span> and <span className={bracketStep === 1 ? 'bracketed' : ''}>orchestrates</span> <span className={bracketStep === 2 ? 'bracketed' : ''}>those humans</span>
             </h2>
             <div className="ring-wrap">
@@ -481,12 +497,12 @@ export default function App() {
       <section id="jobs" className="implications-wrap" data-prog="implications">
         <div className="sticky implications">
           <Dome apex={creamApex} fill="#F2F0EA" rim="#F97316" rimWidth={180} />
-          <div className="implications-copy" style={{ opacity: phase(impP, 0.45, 0.65), transform: `translateY(${lerp(50, 0, phase(impP, 0.45, 0.65))}px)` }}>
+          <div className="implications-copy" style={{ opacity: phase(impP, 0.40, 0.56), color: impP < 0.40 ? '#fff' : '#111', transform: `translateY(${lerp(50, 0, phase(impP, 0.40, 0.56))}px)` }}>
             <h2>Implications are global<br /><span>and generational</span></h2>
             <p>Every open role, at 8x and at partner companies. <strong>We&rsquo;re hiring.</strong></p>
             <a className="pill dark rainbow" href="https://www.8x.careers" target="_blank" rel="noreferrer">See open roles</a>
           </div>
-          <div className="torn-portrait" style={{ opacity: phase(impP, 0.52, 0.72), transform: `translateY(${lerp(80, 0, phase(impP, 0.52, 0.75))}px) rotate(2deg)` }}>
+          <div className="torn-portrait" style={{ opacity: phase(impP, 0.48, 0.64), transform: `translateY(${lerp(80, 0, phase(impP, 0.48, 0.64))}px) rotate(2deg)` }}>
             <Photo v={VERTICALS[2]} className="torn-photo" />
           </div>
         </div>
@@ -495,7 +511,7 @@ export default function App() {
       {/* TEAM warp slides to cards */}
       <section id="team" className="team-wrap" data-prog="team">
         <div className="sticky team">
-          <h2 className="team-heading" style={{ opacity: 1 - phase(teamP, 0.03, 0.09) }}>Team</h2>
+          <h2 className="team-heading" style={{ opacity: 1 - phase(teamP, 0.04, 0.10) }}>Team</h2>
           {[
             { name: 'Jaka Bavdek', role: 'CEO', v: { ...VERTICALS[1], solid: '#0E7C86', mid: '#14919B', dark: '#03303A', light: '#D2F5F2' }, s: jaka, z: 2 },
             { name: 'Theo Bui', role: 'CTO', v: { ...VERTICALS[2], solid: '#0B5FA5', mid: '#1273C4', dark: '#04263F', light: '#D6F0FF' }, s: theo, z: 3 },
@@ -504,14 +520,14 @@ export default function App() {
               <p className="team-marquee" style={{ transform: `translateX(${lerp(4, -38, person.s.expand)}%)`, opacity: person.s.expand }}>
                 {person.name} {person.role} {person.name} {person.role}
               </p>
-              <p className="team-name">{person.name}</p>
+              <p className="team-name" style={{ fontSize: Math.min(170, slideStyle(person.s).width * (person.name.length > 8 ? 0.155 : 0.24)) }}>{person.name}</p>
               <div className="team-plane-wrap">
                 <TeamPlane v={person.v} warp={0.22 + person.s.shrink * 0.85} vel={velRef.current + person.s.shrink * 0.6}
-                  blob={person.name === 'Theo Bui' ? phase(person.s.enter, 0, 0.8) : 1} hover={0} crop={person.name === 'Jaka Bavdek' ? [0.34, 0.02] : [0.30, 0.02]} />
+                  blob={person.name === 'Theo Bui' ? phase(person.s.enter, 0, 0.8) : 1} hover={0} crop={person.name === 'Jaka Bavdek' ? [0.34, 0.02] : [0.30, 0.02]} aspect={slideStyle(person.s).width / slideStyle(person.s).height} />
               </div>
             </div>
           ))}
-          <div className="team-cards" style={{ opacity: cardsP, transform: `translateY(${lerp(70, 0, cardsP)}px)`, pointerEvents: cardsP > 0.7 ? 'auto' : 'none' }}>
+          <div className="team-cards" style={{ opacity: Math.min(1, cardsP * 1.8), transform: `translateY(${lerp(46, 0, cardsP)}px)`, pointerEvents: cardsP > 0.7 ? 'auto' : 'none' }}>
             <h2>Team</h2>
             <div className="cards-row">
               {[
@@ -546,7 +562,7 @@ export default function App() {
       {expanded && (() => {
         const x = VERTICALS[expanded.i]
         return (
-          <div className="expanded-ui" style={{ opacity: phase(expP, 0.45, 0.8) }}>
+          <div className="expanded-ui" style={{ opacity: phase(expP, 0.12, 0.45) }}>
             <button className="back-btn top" onClick={closeVertical}>← Back to all</button>
             <h2 className="expanded-heading">{x.name}</h2>
             <div className="expanded-copy">

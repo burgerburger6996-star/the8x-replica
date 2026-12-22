@@ -84,6 +84,7 @@ uniform float uBlob;      // blob mask reveal 0..1
 uniform float uHover;     // hover jelly 0..1
 uniform vec3 uDark; uniform vec3 uMid; uniform vec3 uLight;
 uniform vec2 uCrop;       // crop centre
+uniform float uCropW; uniform float uCropH; // cover-crop vs 2:3 source
 void main(){
   vec2 uv=vUv; vec2 c=uv-.5;
   float r2=dot(c,c);
@@ -91,7 +92,7 @@ void main(){
   wuv.x += sin(uv.y*9.0+uTime*2.2)*0.006*uHover;  // jelly wobble
   wuv.y += sin(uv.x*7.0-uTime*1.8)*0.005*uHover;
   wuv.x += (uv.y-.5)*uVel*0.05;                   // velocity shear/bow
-  vec2 cuv=vec2(wuv.x*.66+uCrop.x, wuv.y*.94+uCrop.y);
+  vec2 cuv=vec2((wuv.x-.5)*uCropW+.5+(uCrop.x-.17), (wuv.y-.5)*uCropH+.76);
   vec3 pc=duotone(texture2D(uTex0,clamp(cuv,0.,1.)).rgb,uDark,uMid,uLight);
   float lum=dot(pc,vec3(.333));
   pc=mix(pc,pc*(0.74+0.40*halftone(uv*uRes,lum,4.5)),.16);
@@ -138,11 +139,11 @@ void main(){
   float r2=dot(p,p);
   vec2 q=p*(1.-.16*r2);
   vec2 buv=vec2(.56+q.x*.34, .54-q.y*.42);
-  vec2 ruv=vec2((vUv.x-.44)/.42, vUv.y);
+  vec2 ruv=vec2((vUv.x-.30)/.62, vUv.y);
   vec2 fuv=vec2(ruv.x*.72+.20, ruv.y*.94+.03);
   vec2 iuv=mix(buv,fuv,cover);
   // refraction lens, expanded only: offset + magnify inside circle
-  vec2 lensC=vec2(uRes.x*.927,uRes.y*.505);
+  vec2 lensC=vec2(uRes.x*.845,uRes.y*.50);
   float lensD=distance(px,lensC);
   float lensR=uRes.y*.081;
   float inLens=smoothstep(lensR,lensR-3.,lensD)*cover;
@@ -150,12 +151,12 @@ void main(){
     vec2 luv=(px-lensC)/lensR;
     float refr=1.-.42*(1.-dot(luv,luv));
     vec2 lensed=vec2((lensC.x+luv.x*lensR*refr)/uRes.x, 1.-(lensC.y+luv.y*lensR*refr)/uRes.y);
-    iuv=mix(iuv, vec2(((lensed.x-.44)/.42)*.72+.20, lensed.y*.94+.03), inLens);
+    iuv=mix(iuv, vec2(((lensed.x-.30)/.62)*.72+.20, lensed.y*.94+.03), inLens);
   }
   vec3 pc=sampleTex(uActive,clamp(iuv,0.,1.));
   float lum=dot(pc,vec3(.333));
   pc=mix(pc,pc*(0.74+0.40*halftone(px,lum,4.5)),.16);
-  float rectMask=smoothstep(.44,.58,vUv.x)*smoothstep(.90,.80,vUv.x)*smoothstep(0.,.22,vUv.y)*smoothstep(1.,.88,vUv.y);
+  float rectMask=smoothstep(.30,.44,vUv.x)*smoothstep(.97,.90,vUv.x)*smoothstep(0.,.16,vUv.y)*smoothstep(1.,.94,vUv.y);
   pc=mix(mix(uSolid,pc,.88), mix(uSolid,pc,rectMask), cover);
   float rim=smoothstep(1.35,1.0,f)*blob*(1.-cover);
   pc+=uGlow*rim*.35;
